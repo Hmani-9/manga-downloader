@@ -281,6 +281,22 @@ The desktop app has no `status`: its Library rows show the same.
   never updated
 ~~~
 
+## Reading on a phone (`serve`)
+
+`serve` runs a small web server on this computer that a phone on the same
+network opens in its browser (and can add to its home screen). It lists the
+series of the library's output folders, or of the `--dir` folders, and reads
+CBZ, EPUB and raw image folders page by page. Every `--update-every` (6h by
+default; `0` only when asked) and when the reader's update button is pressed,
+it runs `library` in a child process, so new chapters show up on their own.
+
+~~~bash
+manga-downloader serve [--addr :8080] [--update-every 6h] [--pin 1234] [--dir ~/Manga] [file]
+~~~
+
+`--pin` asks each device for the PIN once. The reader's interface is in
+Arabic; see [reader-ar.md](reader-ar.md) for a step-by-step guide.
+
 ## Language and scanlation group
 
 Some sites, such as MangaDex, list each chapter once per language. Use
