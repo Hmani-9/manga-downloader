@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="المانجا">
+<meta name="theme-color" content="#111114">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
+<title>مكتبة المانجا</title>
+<style>
+  :root {
+    --bg: #111114; --card: #1c1c22; --line: #2a2a33; --text: #f2f2f5; --dim: #9a9aa8;
+    --accent: #ff6b4a; --ok: #3ecf8e; --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 -apple-system, "SF Arabic", "Geeza Pro", system-ui, sans-serif; }
+  button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: .55em 1em; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .5; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: .6em;
+    padding: calc(var(--safe-top) + .7em) 1em .7em; background: rgba(17,17,20,.92);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  header h1 { flex: 1; margin: 0; font-size: 1.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { padding: 1em 1em calc(var(--safe-bottom) + 2em); }
+  .status { color: var(--dim); font-size: .85em; margin: 0 0 1em; }
+  .status.bad { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1em; }
+  .tile { position: relative; text-decoration: none; color: inherit; }
+  .tile .cover { aspect-ratio: 2/3; width: 100%; object-fit: cover; border-radius: 12px; background: var(--card); display: block; }
+  .tile .name { margin-top: .4em; font-weight: 600; font-size: .95em; line-height: 1.3; direction: auto; unicode-bidi: plaintext; }
+  .tile .meta { color: var(--dim); font-size: .8em; }
+  .badge { position: absolute; top: .5em; left: .5em; background: var(--accent); color: #fff; font-size: .75em;
+    font-weight: 700; padding: .15em .55em; border-radius: 999px; }
+  .empty { text-align: center; color: var(--dim); padding: 3em 1em; }
+  .empty code { direction: ltr; unicode-bidi: embed; background: var(--card); padding: .1em .4em; border-radius: 6px; }
+  .actions { display: flex; gap: .6em; flex-wrap: wrap; margin-bottom: 1em; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list a { display: flex; align-items: center; gap: .8em; padding: .85em .2em; border-bottom: 1px solid var(--line);
+    color: inherit; text-decoration: none; }
+  .list .t { flex: 1; direction: auto; unicode-bidi: plaintext; text-align: start; }
+  .list .read .t { color: var(--dim); }
+  .list .dot { width: .55em; height: .55em; border-radius: 50%; background: var(--accent); flex: none; }
+  .list .read .dot { background: transparent; }
+  .list .where { color: var(--dim); font-size: .8em; }
+  .list .bad .t::after { content: " (صيغة غير مدعومة)"; color: var(--dim); font-size: .8em; }
+
+  /* reader */
+  body.reading header { transition: transform .2s; }
+  body.reading.hide-ui header, body.reading.hide-ui .bar { transform: translateY(-120%); }
+  body.reading.hide-ui .bar { transform: translateY(120%); }
+  .pages { margin: 0 auto; max-width: 900px; }
+  .pages img { display: block; width: 100%; height: auto; min-height: 40vh; background: #000; }
+  .pages img.loaded { min-height: 0; }
+  .paged { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; }
+  .paged img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; display: flex; gap: .6em; align-items: center;
+    padding: .7em 1em calc(var(--safe-bottom) + .7em); background: rgba(17,17,20,.92);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); transition: transform .2s; }
+  .bar .count { flex: 1; text-align: center; color: var(--dim); font-size: .9em; }
+  .end { display: flex; flex-direction: column; gap: .8em; align-items: center; padding: 2em 1em 8em; color: var(--dim); }
+  dialog { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 1.5em; }
+  dialog input { font: inherit; width: 100%; padding: .6em; margin: .8em 0; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); text-align: center; letter-spacing: .3em; }
+</style>
+</head>
+<body>
+<header>
+  <button id="back" hidden aria-label="رجوع">→</button>
+  <h1 id="title">مكتبة المانجا</h1>
+  <button id="mode" hidden></button>
+</header>
+<main id="view"></main>
+<dialog id="pin">
+  <form method="dialog" id="pinForm">
+    <div>اكتب الرقم السري للمكتبة</div>
+    <input id="pinInput" inputmode="numeric" autocomplete="off">
+    <button class="primary" style="width:100%">دخول</button>
+  </form>
+</dialog>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const view = $("#view");
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+};
+// read: { chapterID: true }, progress: { seriesID: { chapter, page } }
+const read = store.get("read", {});
+const progress = store.get("progress", {});
+const markRead = (id) => { if (!read[id]) { read[id] = true; store.set("read", read); } };
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+const arNum = (n) => Number(n).toLocaleString("ar");
+function ago(iso) {
+  const t = new Date(iso).getTime();
+  if (!t || t < 0) return "";
+  const rtf = new Intl.RelativeTimeFormat("ar", { numeric: "auto" });
+  const s = (t - Date.now()) / 1000;
+  for (const [u, n] of [["day", 86400], ["hour", 3600], ["minute", 60]]) {
+    if (Math.abs(s) >= n) return rtf.format(Math.round(s / n), u);
+  }
+  return "الآن";
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (r.status === 401) { await askPin(); return api(path, opts); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+  return r.json();
+}
+function askPin() {
+  return new Promise((resolve) => {
+    const d = $("#pin");
+    $("#pinForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await fetch("/api/login", { method: "POST", body: JSON.stringify({ pin: $("#pinInput").value }) });
+      if (r.ok) { d.close(); resolve(); } else { $("#pinInput").value = ""; }
+    };
+    if (!d.open) d.showModal();
+  });
+}
+
+function header(title, back, mode) {
+  $("#title").textContent = title;
+  $("#back").hidden = !back;
+  $("#back").onclick = () => (location.hash = back || "#/");
+  $("#mode").hidden = !mode;
+}
+
+// ---------- library ----------
+async function showLibrary() {
+  document.body.className = "";
+  header("مكتبة المانجا");
+  const [data, status] = await Promise.all([api("/api/series"), api("/api/status")]);
+  const series = data.series;
+  let html = `<div class="actions">${status.enabled ? `<button id="update" class="primary" ${status.running ? "disabled" : ""}>${status.running ? "جاري التحديث…" : "حدّث الآن"}</button>` : ""}</div>`;
+  html += statusLine(status);
+  if (!series.length) {
+    html += `<div class="empty">ما فيه فصول محمّلة بعد.<br>أضف مسلسلات في تبويب المكتبة بتطبيق Manga Downloader، أو في ملف <code>series.yaml</code>، وبعدها اضغط "حدّث الآن".<br><br>المجلدات اللي أقرا منها:<br>${data.roots.map((r) => `<code>${esc(r)}</code>`).join("<br>")}</div>`;
+  } else {
+    html += `<div class="grid">${series.map((s) => {
+      const unread = unreadCount(s);
+      return `<a class="tile" href="#/s/${s.id}">
+        ${s.cover ? `<img class="cover" loading="lazy" src="/api/chapters/${s.cover}/pages/0" alt="">` : `<div class="cover"></div>`}
+        ${unread ? `<span class="badge">${arNum(unread)} جديد</span>` : ""}
+        <div class="name">${esc(s.title)}</div>
+        <div class="meta">${arNum(s.chapters)} فصل · ${ago(s.updated)}</div></a>`;
+    }).join("")}</div>`;
+  }
+  view.innerHTML = html;
+  const btn = $("#update");
+  if (btn) btn.onclick = async () => { await api("/api/update", { method: "POST" }); btn.disabled = true; btn.textContent = "جاري التحديث…"; poll(); };
+  if (status.running) poll();
+}
+// chapters added since the series was last opened
+function unreadCount(s) {
+  const known = store.get("known", {})[s.id];
+  return known ? Math.max(0, s.chapters - known) : 0;
+}
+function statusLine(st) {
+  if (!st.enabled) return "";
+  let t = st.running ? "يحمّل الفصول الجديدة الحين…" : st.last && new Date(st.last) > 0 ? `آخر تحديث ${ago(st.last)}` : "ما صار تحديث بعد";
+  if (!st.running && st.next && new Date(st.next) > 0) t += ` · التحديث الجاي ${ago(st.next)}`;
+  if (st.failed && !st.running) t += " · بعض المسلسلات فشلت، شوف الماك للتفاصيل";
+  return `<p class="status ${st.failed && !st.running ? "bad" : ""}">${t}</p>`;
+}
+let polling = false;
+async function poll() {
+  if (polling) return;
+  polling = true;
+  while (location.hash === "" || location.hash === "#/") {
+    await new Promise((r) => setTimeout(r, 4000));
+    const st = await api("/api/status");
+    if (!st.running) { polling = false; return showLibrary(); }
+  }
+  polling = false;
+}
+
+// ---------- series ----------
+async function showSeries(id) {
+  document.body.className = "";
+  const data = await api(`/api/series/${id}`);
+  header(data.title, "#/");
+  const chs = data.chapters;
+  const readCount = chs.filter((c) => read[c.id]).length;
+  const known = store.get("known", {});
+  known[id] = chs.length;
+  store.set("known", known);
+
+  const p = progress[id];
+  const next = (p && chs.find((c) => c.id === p.chapter)) || chs.find((c) => !read[c.id] && c.readable) || chs[0];
+  let html = `<div class="actions">`;
+  if (next) html += `<button class="primary" id="cont">${p ? "كمّل القراءة" : "ابدأ القراءة"}: ${esc(next.title)}</button>`;
+  html += `<button id="order">${store.get("newestFirst", true) ? "الأقدم أولاً" : "الأحدث أولاً"}</button>`;
+  if (readCount) html += `<button id="clear">إلغاء علامات القراءة</button>`;
+  html += `</div>`;
+  const list = store.get("newestFirst", true) ? [...chs].reverse() : chs;
+  html += `<ul class="list">${list.map((c) => {
+    const where = p && p.chapter === c.id ? `<span class="where">صفحة ${arNum(p.page + 1)}</span>` : "";
+    return `<li class="${read[c.id] ? "read" : ""} ${c.readable ? "" : "bad"}"><a href="#/c/${c.id}"><span class="dot"></span><span class="t">${esc(c.title)}</span>${where}</a></li>`;
+  }).join("")}</ul>`;
+  view.innerHTML = html;
+  if (next) $("#cont").onclick = () => (location.hash = `#/c/${next.id}`);
+  $("#order").onclick = () => { store.set("newestFirst", !store.get("newestFirst", true)); showSeries(id); };
+  const clear = $("#clear");
+  if (clear) clear.onclick = () => { chs.forEach((c) => delete read[c.id]); store.set("read", read); delete progress[id]; store.set("progress", progress); showSeries(id); };
+}
+
+// ---------- reader ----------
+let readerCleanup = null;
+async function showChapter(id) {
+  const d = await api(`/api/chapters/${id}`);
+  const mode = store.get("mode", "scroll");
+  document.body.className = "reading";
+  header(d.chapter.title, `#/s/${d.series}`, true);
+  $("#mode").textContent = mode === "scroll" ? "صفحة صفحة" : "تمرير";
+  $("#mode").onclick = () => { store.set("mode", mode === "scroll" ? "paged" : "scroll"); showChapter(id); };
+  const src = (n) => `/api/chapters/${id}/pages/${n}`;
+  const saved = progress[d.series] && progress[d.series].chapter === id ? progress[d.series].page : 0;
+  const save = (page) => {
+    progress[d.series] = { chapter: id, page };
+    store.set("progress", progress);
+    if (page >= d.pages - 1) markRead(id);
+  };
+  const endBlock = `<div class="end">
+      <div>خلص الفصل</div>
+      ${d.next ? `<button class="primary" onclick="location.hash='#/c/${d.next}'">الفصل التالي</button>` : "<div>هذا آخر فصل محمّل</div>"}
+      <button onclick="location.hash='#/s/${d.series}'">قائمة الفصول</button></div>`;
+  const bar = `<div class="bar">
+      <button ${d.prev ? "" : "disabled"} onclick="location.hash='#/c/${d.prev}'">السابق</button>
+      <span class="count" id="count"></span>
+      <button ${d.next ? "" : "disabled"} onclick="location.hash='#/c/${d.next}'">التالي</button></div>`;
+  const count = (n) => { const el = $("#count"); if (el) el.textContent = `${arNum(n + 1)} / ${arNum(d.pages)}`; };
+
+  if (mode === "scroll") {
+    let imgs = "";
+    for (let i = 0; i < d.pages; i++) imgs += `<img data-n="${i}" ${i < 3 ? "" : 'loading="lazy"'} src="${src(i)}" alt="" onload="this.classList.add('loaded')">`;
+    view.innerHTML = `<div class="pages">${imgs}</div>${endBlock}${bar}`;
+    view.style.padding = "0";
+    let current = saved;
+    count(current);
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { current = +e.target.dataset.n; count(current); save(current); }
+    }, { rootMargin: "-45% 0px -45% 0px" });
+    view.querySelectorAll(".pages img").forEach((img) => io.observe(img));
+    if (saved > 0) {
+      const target = view.querySelector(`img[data-n="${saved}"]`);
+      const go = () => target.scrollIntoView();
+      target.complete ? go() : setTimeout(go, 300);
+    } else window.scrollTo(0, 0);
+    const endObs = new IntersectionObserver((e) => { if (e[0].isIntersecting) markRead(id); });
+    endObs.observe(view.querySelector(".end"));
+    let lastY = scrollY;
+    const onScroll = () => { document.body.classList.toggle("hide-ui", scrollY > lastY && scrollY > 80); lastY = scrollY; };
+    addEventListener("scroll", onScroll, { passive: true });
+    readerCleanup = () => { io.disconnect(); endObs.disconnect(); removeEventListener("scroll", onScroll); };
+  } else {
+    let n = Math.min(saved, d.pages - 1);
+    view.style.padding = "0";
+    view.innerHTML = `<div class="paged"><img id="pg" alt=""></div>${bar}`;
+    const img = $("#pg");
+    const pre = new Image();
+    const show = () => {
+      img.src = src(n); count(n); save(n);
+      if (n + 1 < d.pages) pre.src = src(n + 1);
+    };
+    const step = (k) => {
+      if (n + k >= d.pages) { if (d.next) location.hash = `#/c/${d.next}`; else markRead(id); return; }
+      if (n + k < 0) { if (d.prev) location.hash = `#/c/${d.prev}`; return; }
+      n += k; show();
+    };
+    // manga reads right to left: the left side of the screen goes forward
+    const onTap = (e) => {
+      const x = e.clientX / innerWidth;
+      if (x < 0.35) step(1); else if (x > 0.65) step(-1); else document.body.classList.toggle("hide-ui");
+    };
+    let sx = null;
+    const onStart = (e) => (sx = e.touches[0].clientX);
+    const onEnd = (e) => {
+      if (sx === null) return;
+      const dx = e.changedTouches[0].clientX - sx; sx = null;
+      if (Math.abs(dx) > 50) { e.preventDefault(); step(dx > 0 ? 1 : -1); }
+    };
+    const pg = view.querySelector(".paged");
+    pg.addEventListener("click", onTap);
+    pg.addEventListener("touchstart", onStart, { passive: true });
+    pg.addEventListener("touchend", onEnd);
+    const onKey = (e) => { if (e.key === "ArrowLeft") step(1); if (e.key === "ArrowRight") step(-1); };
+    addEventListener("keydown", onKey);
+    readerCleanup = () => removeEventListener("keydown", onKey);
+    show();
+  }
+}
+
+// ---------- routing ----------
+async function route() {
+  if (readerCleanup) { readerCleanup(); readerCleanup = null; }
+  view.style.padding = "";
+  const [, kind, id] = location.hash.split("/");
+  try {
+    if (kind === "s" && id) await showSeries(id);
+    else if (kind === "c" && id) await showChapter(id);
+    else await showLibrary();
+  } catch (e) {
+    view.innerHTML = `<div class="empty">صار خطأ: ${esc(e.message)}<br><br><button onclick="location.reload()">حاول مرة ثانية</button></div>`;
+  }
+}
+addEventListener("hashchange", () => { window.scrollTo(0, 0); route(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !location.hash.startsWith("#/c/")) route(); });
+route();
+</script>
+</body>
+</html>
