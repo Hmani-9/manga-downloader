@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -110,5 +111,13 @@ func TestServer(t *testing.T) {
 	}
 	if w := get("/", nil); w.Code != http.StatusOK {
 		t.Errorf("the app itself must load without the pin: %d", w.Code)
+	}
+}
+
+func TestEmptyLibraryListsNoSeries(t *testing.T) {
+	w := httptest.NewRecorder()
+	(&Server{Library: New([]string{t.TempDir()})}).Handler().ServeHTTP(w, httptest.NewRequest("GET", "/api/series", nil))
+	if !strings.Contains(w.Body.String(), `"series":[]`) {
+		t.Fatalf("an empty library must list an empty array, the app reads its length: %s", w.Body.String())
 	}
 }

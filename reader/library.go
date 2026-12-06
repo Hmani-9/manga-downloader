@@ -217,7 +217,7 @@ func (l *Library) List() []Series {
 	l.ensure()
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return append([]Series(nil), l.series...)
+	return append([]Series{}, l.series...)
 }
 
 // Chapters returns a series' chapters in reading order, and false for an unknown series
@@ -226,7 +226,7 @@ func (l *Library) Chapters(seriesID string) ([]Chapter, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	chs, ok := l.chapters[seriesID]
-	return append([]Chapter(nil), chs...), ok
+	return append([]Chapter{}, chs...), ok
 }
 
 // SeriesOf returns the series a chapter belongs to

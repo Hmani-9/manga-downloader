@@ -142,7 +142,7 @@ async function showLibrary() {
   document.body.className = "";
   header("مكتبة المانجا");
   const [data, status] = await Promise.all([api("/api/series"), api("/api/status")]);
-  const series = data.series;
+  const series = data.series || [];
   let html = `<div class="actions">${status.enabled ? `<button id="update" class="primary" ${status.running ? "disabled" : ""}>${status.running ? "جاري التحديث…" : "حدّث الآن"}</button>` : ""}</div>`;
   html += statusLine(status);
   if (!series.length) {
